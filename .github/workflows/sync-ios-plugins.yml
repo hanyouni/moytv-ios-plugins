@@ -29,9 +29,91 @@ jobs:
           domain_re = re.compile(r"^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$")
           ipv4_re = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 
+          # 公共托管 / 公共后缀：不要自动向上通配
+          NO_WILDCARD_ROOTS = {
+              "amazonaws.com", "cloudfront.net", "akamaized.net", "fastly.net",
+              "github.io", "githubusercontent.com", "pages.dev", "workers.dev",
+              "r2.dev", "myqcloud.com", "aliyuncs.com", "qiniudn.com", "b-cdn.net",
+              "bunnycdn.com", "cloudflarestorage.com", "firebaseapp.com", "web.app",
+              "vercel.app", "netlify.app", "bing.net", "wp.com", "gtimg.com",
+              "doubanio.com", "ykimg.com", "ddimg.cn",
+          }
+
+          VOD_SHARED_MEDIA = [
+              "img.lzipic.com", "img.liangzipic.com", "p.lzp261118.com", "viptulz.com",
+              "fffgood.com", "img.picbf.com", "inews.gtimg.com", "pic.wujintupian.com",
+              "pic1.imgyzzy.com", "img.bdzyimg1.com", "img1.doubanio.com", "img9.doubanio.com",
+              "m.ykimg.com", "mtzy1.com", "pic.niuniuzy.info", "shandianpic.vip",
+              "hongniuzyimage.com", "pic.feifeixiang.com", "tu.ikgambwqeqnv.com",
+              "tu.ikisfyigdaisasdad.com", "ynztctv.com", "tse1.mm.bing.net",
+          ]
+
+          SHORTDRAMA_SHARED_MEDIA = [
+              "qmjpg8.xyz", "qmjpg20.xyz", "aoskkaxxz.com", "aoksazysz.com",
+              "sbzytpimg10.com", "sbzytpimg11.com", "sbzytpimg12.com",
+              "wap.jqydt1.com", "hg.jqydt1.com", "web.wuwutp.com",
+              "155p261018.com", "155p261028.com", "155p261111.com",
+              "jp1009.vip", "pp2.xbp261111.top", "un.shayu260522.top",
+              "guzwiayz.com", "www.jkuntubrwjbe.com", "img.heitaodj.com",
+              "juskksj.com", "vod.djqiepian.app", "xyzygif.com",
+              "jipinvipimage.com", "abfrkjesk.com", "fa.sl260204.top",
+              "hjrncplvdqsm.com", "qzxvmbktywpf.com", "fm.lbpicpic.com",
+              "fmtu.slinpic.com", "fmtu.sltusl.com", "ic.155250214.top",
+              "jh.lb260522.top", "lb260401.top", "www.155pic.com",
+              "www.155picpic.com", "fqjpg12.top", "fq.malatang10.xyz",
+              "sl.malatang10.xyz", "xb.malatang10.xyz", "98jpg1.vip",
+          ]
+
+          EXTRA_MEDIA_DOMAINS = {
+              # 综合影视采集站
+              "com.idj.ext.6789ysw": VOD_SHARED_MEDIA,
+              "com.idj.ext.6789zz": VOD_SHARED_MEDIA,
+              "com.idj.ext.anet88": VOD_SHARED_MEDIA,
+              "com.idj.ext.ffv1": VOD_SHARED_MEDIA,
+              "com.idj.ext.sc123jf": VOD_SHARED_MEDIA,
+              "com.idj.ext.yesheai": VOD_SHARED_MEDIA,
+              "com.idj.ext.ikunzy": ["tu.ikisfyigdaisasdad.com", "tu.ikgambwqeqnv.com"],
+              "com.idj.ext.iqiyizy": ["ynztctv.com"],
+              # 短剧 / 成人聚合采集站
+              "com.idj.ext.ai2026": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.ai4k": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.aiduanju": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.danai": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.dingjiaseku": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.dj69": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.dj91": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.djwo": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.hduanju": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.heitaoduanju": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.hgai": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.hgaidj": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.huangguazy": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.javzw": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.jiuseduanju": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.jp98zy": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.shaofu": SHORTDRAMA_SHARED_MEDIA,
+              "com.idj.ext.xianxia": SHORTDRAMA_SHARED_MEDIA,
+              # 独立站点精准补齐
+              "com.idj.ext.aosikazy": ["oxyswdscxws.com"],
+              "com.idj.ext.avhwa": ["assets5.cdnhop.com", "*.cdnhop.com"],
+              "com.idj.ext.chinaxjx": ["bo.bobo998.com", "guzwiayz.com", "img.imgimg998.com", "picc.sex8sex855.com", "sbzytpimg11.com"],
+              "com.idj.ext.danaizizy": ["daimgnai.imgdanaizi12-aaa.com", "imgdanaizi6.com", "imgdanaizi8.com"],
+              "com.idj.ext.doudouzy": ["pic.dd1pic.cc", "pic.dd2pic.cc"],
+              "com.idj.ext.honglouzy": ["platform-permanent.ddimg.cn"],
+              "com.idj.ext.insav": ["yik.yanyunhome.com"],
+              "com.idj.ext.jav188": ["jav188.net", "*.jav188.net"],
+              "com.idj.ext.jav380": ["www.jav380.com", "jav380.com"],
+              "com.idj.ext.javmenu": ["666.9989641.xyz", "*.9989641.xyz", "c0.jdbstatic.com", "*.jdbstatic.com", "picc.sex8sex855.com"],
+              "com.idj.ext.javmix": ["i0.wp.com", "image.mgstage.com", "img.supjav.com"],
+              "com.idj.ext.jinguoduanju": ["jinguoduanju.app"],
+              "com.idj.ext.kankux": ["2608.xbpi2608.top", "98jpg1.vip", "pic6.sex8sex866.com", "pic7.sex8sex866.com", "sex8sex822.com", "sex8sex8sex8.com", "xjimg.cdn-xj.cc"],
+              "com.idj.ext.porntube": ["tp.losers.app", "*.losers.app"],
+              "com.idj.ext.rouav": ["*.quantix2.top", "*.7132p.cc", "*.71352.men", "*.vcwinford.cc"],
+          }
+
           def norm_domains(items):
               if not isinstance(items, list):
-                  return items
+                  return []
               out, seen = [], set()
               for raw in items:
                   if not isinstance(raw, str):
@@ -48,6 +130,24 @@ jobs:
                       seen.add(v)
                       out.append(v)
               return out
+
+          def expand_media_domains(domains):
+              expanded = list(domains)
+              for d in domains:
+                  if d.startswith("*."):
+                      bare = d[2:]
+                      if domain_re.match(bare) and not ipv4_re.match(bare):
+                          expanded.append(bare)
+                  else:
+                      parts = d.split(".")
+                      if len(parts) >= 3:
+                          if len(parts[-1]) == 2 and parts[-2] in {"com", "net", "org", "co", "gov", "edu", "ac"}:
+                              continue
+                          root2 = ".".join(parts[-2:])
+                          if root2 not in NO_WILDCARD_ROOTS and domain_re.match(root2):
+                              expanded.append("*." + root2)
+                              expanded.append(root2)
+              return norm_domains(expanded)
 
           fixed = 0
           for path in sorted(root.rglob("*.idjplugin")):
@@ -73,12 +173,15 @@ jobs:
                   ).decode("ascii")
                   manifest["integrity"] = {"files": {entry: f"sha256-{digest}"}}
 
-              # 3. 域名列表归一化
+              # 3. 域名归一化 + http 并入 media + 自动补齐通配/裸域 + 41 站精准图床补丁
               perms = manifest.get("permissions")
               if isinstance(perms, dict):
-                  for key in ("http", "media"):
-                      if key in perms:
-                          perms[key] = norm_domains(perms[key])
+                  http_domains = norm_domains(perms.get("http", []))
+                  media_domains = norm_domains(perms.get("media", []))
+                  if "http" in perms:
+                      perms["http"] = http_domains
+                  extra = EXTRA_MEDIA_DOMAINS.get(manifest.get("id"), [])
+                  perms["media"] = expand_media_domains(media_domains + http_domains + extra)
 
               # 4. 更新地址指向自己的仓库
               rel = path.relative_to(root).as_posix()
