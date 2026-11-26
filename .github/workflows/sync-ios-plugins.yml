@@ -1,0 +1,110 @@
+name: Sync & Fix Plugins for iOS
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * *" # 每天北京时间 12:00 自动同步上游一次
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone upstream plugins branch
+        run: |
+          git clone --depth 1 --branch plugins https://github.com/hoyittvggfh45/moytv.git upstream
+
+      - name: Fix .idjplugin files for iOS strict validation
+        env:
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, re
+          from pathlib import Path
+
+          root = Path("upstream")
+          target_repo = os.environ["TARGET_REPO"]
+          domain_re = re.compile(r"^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$")
+          ipv4_re = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+
+          def norm_domains(items):
+              if not isinstance(items, list):
+                  return items
+              out, seen = [], set()
+              for raw in items:
+                  if not isinstance(raw, str):
+                      continue
+                  v = raw.strip().lower()
+                  if "://" in v:
+                      v = v.split("://", 1)[1]
+                  for sep in ("/", "?", "#"):
+                      if sep in v:
+                          v = v.split(sep, 1)[0]
+                  if ":" in v:
+                      v = v.split(":", 1)[0]
+                  if v and domain_re.match(v) and not ipv4_re.match(v) and v not in seen:
+                      seen.add(v)
+                      out.append(v)
+              return out
+
+          fixed = 0
+          for path in sorted(root.rglob("*.idjplugin")):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              manifest = data.get("manifest")
+              files = data.get("files")
+              if not isinstance(manifest, dict) or not isinstance(files, dict):
+                  continue
+
+              entry = manifest.get("entry") or "main.js"
+              # 1. iOS 仅允许单个入口文件
+              if entry in files and len(files) > 1:
+                  data["files"] = {entry: files[entry]}
+                  files = data["files"]
+
+              # 2. integrity 字符串 -> {"files": {entry: "sha256-..."}}
+              integ = manifest.get("integrity")
+              if isinstance(integ, str):
+                  manifest["integrity"] = {"files": {entry: integ}}
+              elif not isinstance(integ, dict) and entry in files:
+                  digest = base64.b64encode(
+                      hashlib.sha256(files[entry].encode("utf-8")).digest()
+                  ).decode("ascii")
+                  manifest["integrity"] = {"files": {entry: f"sha256-{digest}"}}
+
+              # 3. 域名列表归一化
+              perms = manifest.get("permissions")
+              if isinstance(perms, dict):
+                  for key in ("http", "media"):
+                      if key in perms:
+                          perms[key] = norm_domains(perms[key])
+
+              # 4. 更新地址指向自己的仓库
+              rel = path.relative_to(root).as_posix()
+              upd = manifest.get("update")
+              if isinstance(upd, dict) and "url" in upd:
+                  upd["url"] = f"https://raw.githubusercontent.com/{target_repo}/plugins/{rel}"
+
+              path.write_text(
+                  json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+                  encoding="utf-8",
+              )
+              fixed += 1
+
+          print(f"Processed {fixed} plugins.")
+          PY
+
+      - name: Push fixed plugins to plugins branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd upstream
+          rm -rf .git
+          git init -b plugins
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Sync & fix plugins for iOS"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin plugins
